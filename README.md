@@ -17,10 +17,13 @@
 
 ## 功能特性
 
-- ✅ 多平台（兼容 NewAPI 与 OneAPI）
-- ✅ 单个/多账号自动签到
-- ✅ 多种机器人通知（可选）
-- ✅ 绕过 WAF 限制
+- ✅ 多平台（兼容 NewAPI v1、旧版 NewAPI 与 OneAPI）
+- ✅ 单个/多账号自动签到，支持邮箱密码浏览器登录（推荐）、访问令牌（`access_token`）与 Session Cookies
+- ✅ 自动捕获并透传 NewAPI v1 Bearer Token，支持浏览器 Profile 持久化
+- ✅ 签到前后余额对比与收益统计，按需推送多种机器人通知
+- ✅ 绕过 WAF 限制，支持按 Provider 配置代理与 `DEBUG_MODE` 截图排障
+
+> 查看完整版本更新记录：[CHANGELOG.md](CHANGELOG.md)
 
 ## 使用方法
 
@@ -28,25 +31,32 @@
 
 点击右上角的 "Fork" 按钮，将本仓库 fork 到你的账户。
 
-### 2. 获取账号信息
+### 2. 选择认证方式并获取账号信息
 
-对于每个需要签到的账号，你需要获取：(可借助 [在线 Secrets 配置生成器](https://millylee.github.io/anyrouter-check-in/))
+AnyRouter 已升级至新版 NewAPI（`/sign-in` 登录、`/profile` 页面 `POST /api/user/checkin` 手动签到，采用内存短期 Bearer JWT + 轮换 Refresh Cookie），**强烈推荐使用方式一（邮箱 + 密码）**。
 
-1. **Cookies**: 用于身份验证
-2. **API User**: 用于请求头的 new-api-user 参数（自己配置其它平台时该值需要注意匹配）
+#### 方式一：邮箱 + 密码登录（推荐）
 
-#### 获取 Cookies：
+直接准备好你的登录邮箱/用户名和密码即可，无需手动抓取 Cookie 或 `api_user`。脚本会通过 CloakBrowser 自动登录、自动持久化浏览器 Profile，并在每次运行时捕获最新的 `Bearer` Token 与 WAF cookies 完成签到。
 
-1. 打开浏览器，访问 https://anyrouter.top/
-2. 登录你的账户
-3. 打开开发者工具 (F12)
-4. 切换到 "Application" 或 "存储" 选项卡
-5. 找到 "Cookies" 选项
-6. 复制所有 cookies
+#### 方式二：系统访问令牌 `access_token`（可选）
 
-#### 获取 API User：
+如果不想在配置中存放登录密码，可以在平台 `/profile` 个人中心生成系统访问令牌，并配合用户 ID（`api_user`）一起配置：
 
-按照下方图片教程操作获得。
+```json
+{
+  "name": "令牌账号",
+  "access_token": "your_system_access_token",
+  "api_user": "12345"
+}
+```
+
+#### 方式三：Session Cookies（兼容旧版平台）
+
+适用于仍使用旧版 `session` Cookie 认证的平台（可借助 [在线 Secrets 配置生成器](https://millylee.github.io/anyrouter-check-in/)）。AnyRouter 改版后不再建议使用静态 Cookies：
+
+1. **Cookies**: 用于身份验证（打开站点登录后按 F12 → Application/存储 → Cookies 获取 `session`）
+2. **API User**: 用于请求头的 `new-api-user` 参数（F12 → Network → 过滤 Fetch/XHR，查看请求头中的 `New-Api-User`）
 
 ### 3. 设置 GitHub Environment Secret
 
@@ -127,56 +137,60 @@
 
 ## 注意事项
 
-- 请确保每个账号的 cookies 和 API User 都是正确的
-- 可以在 Actions 页面查看详细的运行日志
+- AnyRouter 改版后推荐使用 `email` + `password` 登录方式（或 `access_token` + `api_user`）；旧版静态 `session` cookies 容易因认证机制变更或过期返回 `401`
+- 可以在 Actions 页面查看详细的运行日志；手动触发 workflow 时可勾选 `debug` 选项开启调试模式并下载登录截图 artifact
 - 支持部分账号失败，只要有账号成功签到，整个任务就不会失败
-- 报 401 错误，请重新获取 cookies，理论 1 个月失效，但有 Bug，详见 [#6](https://github.com/millylee/anyrouter-check-in/issues/6)
+- 如仍使用旧版 session cookies 且报 `401` 错误，请重新获取 cookies（详见 [#6](https://github.com/millylee/anyrouter-check-in/issues/6)）
 - 请求 200，但出现 Error 1040（08004）：Too many connections，官方数据库问题，目前已修复，但遇到几次了，详见 [#7](https://github.com/millylee/anyrouter-check-in/issues/7)
 
 ## 配置示例
 
-### 基础配置（向后兼容）
+### 推荐配置（邮箱密码 + 多服务商）
 
-假设你有两个账号需要签到，不指定 provider 时默认使用 anyrouter：
-
-```json
-[
-  {
-    "cookies": {
-      "session": "abc123session"
-    },
-    "api_user": "user123"
-  },
-  {
-    "cookies": {
-      "session": "xyz789session"
-    },
-    "api_user": "user456"
-  }
-]
-```
-
-### 多服务商配置
-
-如果你需要同时使用多个服务商（如 anyrouter 和 agentrouter）：
+不指定 `provider` 时默认使用 `anyrouter`：
 
 ```json
 [
   {
     "name": "AnyRouter 主账号",
-    "provider": "anyrouter",
-    "cookies": {
-      "session": "abc123session"
-    },
-    "api_user": "user123"
+    "email": "account1@example.com",
+    "password": "account1_password"
   },
   {
     "name": "AgentRouter 备用",
     "provider": "agentrouter",
+    "email": "account2@example.com",
+    "password": "account2_password"
+  }
+]
+```
+
+### 访问令牌配置（`access_token`）
+
+```json
+[
+  {
+    "name": "AnyRouter 令牌账号",
+    "provider": "anyrouter",
+    "access_token": "your_system_access_token",
+    "api_user": "12345"
+  }
+]
+```
+
+### 兼容旧版 Session Cookies 配置
+
+适用于仍使用旧版 `session` Cookie 认证的服务商：
+
+```json
+[
+  {
+    "name": "旧版站点账号",
+    "provider": "customrouter",
     "cookies": {
-      "session": "xyz789session"
+      "session": "abc123session"
     },
-    "api_user": "user456"
+    "api_user": "user123"
   }
 ]
 ```
@@ -241,6 +255,8 @@
   - `"waf_cookies"`：使用 CloakBrowser 打开浏览器获取 WAF cookies 后再执行签到
   - 不设置或 `null`：直接使用用户 cookies 执行签到（适合无 WAF 保护的网站）
 - `waf_cookie_names` (可选)：绕过 WAF 所需 cookie 的名称列表，`bypass_method` 为 `waf_cookies` 时必须设置
+- `use_proxy` (可选)：是否为该服务商启用代理，默认为 `false`（内置 `agentrouter` 为 `true`）
+- `persist_profile` (可选)：是否持久化浏览器 Profile（用于保留登录态与 Refresh Cookie），默认为 `false`（内置 `anyrouter` 为 `true`）
 
 **配置示例**（完整）：
 
@@ -248,11 +264,15 @@
 {
   "customrouter": {
     "domain": "https://custom.example.com",
-    "login_path": "/auth/login",
-    "sign_in_path": "/api/checkin",
-    "user_info_path": "/api/profile",
-    "api_user_key": "x-user-id",
-    "bypass_method": "waf_cookies"
+    "login_path": "/sign-in",
+    "console_path": "/profile",
+    "sign_in_path": "/api/user/checkin",
+    "user_info_path": "/api/user/self",
+    "api_user_key": "new-api-user",
+    "bypass_method": "waf_cookies",
+    "waf_cookie_names": ["acw_tc"],
+    "use_proxy": false,
+    "persist_profile": true
   }
 }
 ```
@@ -262,12 +282,16 @@
 - `anyrouter`：
   - `login_path: "/sign-in"`
   - `console_path: "/profile"`
-  - `bypass_method: "waf_cookies"`（需要先获取 WAF cookies，然后执行签到）
   - `sign_in_path: "/api/user/checkin"`
+  - `bypass_method: "waf_cookies"`（获取 `acw_tc`、`cdn_sec_tc`、`acw_sc__v2` 后执行签到）
+  - `persist_profile: true`
 - `agentrouter`：
+  - `login_path: "/login"`
+  - `console_path: "/console"`
   - `bypass_method: "waf_cookies"`（需要获取 `acw_tc`）
   - `sign_in_path: null`（查询用户信息时自动签到）
   - `use_proxy: true`
+  - `persist_profile: false`
 
 **重要提示**：
 
@@ -349,11 +373,13 @@ PROVIDERS={"agentrouter":{"use_proxy":true}}
 
 如果签到失败，请检查：
 
-1. 账号配置格式是否正确
-2. cookies 是否过期
-3. API User 是否正确
-4. 网站是否更改了签到接口
-5. 查看 Actions 运行日志获取详细错误信息
+1. 账号配置 JSON 格式是否正确（注意单行格式、无多余逗号、使用双引号）
+2. 若使用旧版 cookies 且报 `401`，建议改为 `email` + `password` 登录或配置 `access_token` + `api_user`
+3. 若使用 `cookies` 或系统 `access_token`，请确认 `api_user` 与当前账号匹配
+4. 网站是否更改了登录路由或签到接口（可通过 `PROVIDERS` 覆盖 `login_path`、`console_path`、`sign_in_path`）
+5. 开启调试模式排查：
+   - GitHub Actions：点击 `Run workflow` 时勾选 **开启调试模式（`debug`）**，运行后可在本次 Run 页面下载 `checkin-screenshots-<run_id>` 截图
+   - 本地运行：`DEBUG_MODE=true uv run checkin.py`（日志更详细，失败截图保存在 `checkin_screenshots/`）
 
 ## 本地开发环境设置
 
