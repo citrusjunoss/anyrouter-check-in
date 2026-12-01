@@ -15,8 +15,8 @@
 
 | 平台 | 注册福利 | 每日签到 | 支持模型 | 邀请链接 |
 | --- | --- | --- | --- | --- |
-| **AnyRouter** | 注册送 $100 | 每日 $25 | GPT 系列、Claude 系列 | [点击注册](https://anyrouter.top/register?aff=YOUR_AFF_CODE) |
-| **AgentRouter** | 注册送 $100 | 每日 $25 | GPT 系列 | [点击注册](https://agentrouter.org/register?aff=YOUR_AFF_CODE) |
+| **AnyRouter** | 注册送 $100 | 每日 $25 | GPT 系列、Claude 系列 | [点击注册](https://anyrouter.top/sign-up?aff=n2hn) |
+| **AgentRouter** | 注册送 $100 | 每日 $25 | GPT 系列 | [点击注册](https://agentrouter.org/register?aff=xzxo) |
 
 > 以上两家平台均已内置默认配置，注册后即可直接配合本脚本自动签到；更多兼容 NewAPI / OneAPI 的站点可通过 `PROVIDERS` 自行扩展。
 
