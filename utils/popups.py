@@ -9,7 +9,9 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
 	from playwright.async_api import Page
 
-_MODAL_SELECTOR = 'div[role="dialog"][aria-modal="true"]'
+_MODAL_SELECTOR = (
+	'div[role="dialog"][aria-modal="true"], [data-slot="dialog-content"], [data-slot="alert-dialog-content"]'
+)
 _CLOSE_ANNOUNCEMENT = re.compile(r'关闭公告|Close Notice', re.I)
 _DISMISS_TODAY = re.compile(r'今日关闭|Close Today', re.I)
 
@@ -26,6 +28,8 @@ _DISMISS_MODALS_CORE_JS = """
 
 	const modalSelectors = [
 		'div[role="dialog"][aria-modal="true"]',
+		'[data-slot="dialog-content"]',
+		'[data-slot="alert-dialog-content"]',
 		'div.semi-modal .semi-modal-content[role="dialog"]',
 		'div.semi-modal.semi-modal-large',
 		'div.semi-modal[role="dialog"]',
@@ -34,9 +38,12 @@ _DISMISS_MODALS_CORE_JS = """
 	];
 
 	const closeSelectors = [
+		'button[data-slot="dialog-close"]',
+		'[data-slot="dialog-close"]',
 		'button.semi-modal-close',
 		'button[aria-label="close"]',
 		'button[aria-label="Close"]',
+		'button[aria-label="关闭"]',
 		'.semi-modal-header button',
 		'.semi-modal-footer button.semi-button-primary',
 		'.semi-modal-footer button:last-child',
@@ -221,7 +228,9 @@ async def _dismiss_popups_playwright(page: Page) -> int:
 				except Exception:  # nosec B112
 					continue
 			else:
-				close_button = modal.locator('button.semi-modal-close, button[aria-label="close"]').first
+				close_button = modal.locator(
+					'button[data-slot="dialog-close"], [data-slot="dialog-close"], button.semi-modal-close, button[aria-label="close"], button[aria-label="Close"], button[aria-label="关闭"]'
+				).first
 				try:
 					if await close_button.is_visible():
 						await close_button.click(timeout=3000)

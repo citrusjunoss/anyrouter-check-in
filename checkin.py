@@ -201,30 +201,35 @@ async def login_with_credentials(
 		else:
 			print(f'[INFO] {account_name}: Browser profile already logged in')
 
-		console_url = f'{provider_config.domain}/console'
-		user_profile = await verify_browser_login(page, console_url, timeout_ms)
-		if not user_profile:
+		console_url = f'{provider_config.domain}{provider_config.console_path}'
+		verified_login = await verify_browser_login(page, console_url, timeout_ms)
+		if not verified_login:
 			cookies = await context.cookies()
 			cookie_names = [c.get('name') for c in cookies if c.get('name')]
-			print(f'[FAILED] {account_name}: Login failed - /api/user/self not verified')
+			print(f'[FAILED] {account_name}: Login failed - user session not verified')
 			debug_print(f'[INFO] {account_name}: Current URL: {page.url}')
 			debug_print(f'[INFO] {account_name}: Got cookies: {cookie_names}')
 			await save_login_screenshot(page, provider_name, account_name, 'not-authenticated')
 			await context.close()
 			return None
 
+		user_profile = verified_login.profile
+		access_token = verified_login.access_token
 		cookies = await context.cookies()
-		all_cookies = {
-			cookie.get('name'): cookie.get('value') for cookie in cookies if cookie.get('name') and cookie.get('value')
+		all_cookies: dict[str, str] = {
+			name: value for cookie in cookies if (name := cookie.get('name')) and (value := cookie.get('value'))
 		}
 		api_user = str(user_profile['id']) if user_profile.get('id') is not None else None
 
 		success_msg = f'[SUCCESS] {account_name}: Login successful, got {len(all_cookies)} cookies'
-		if is_debug_enabled() and api_user:
-			success_msg += f', api_user={api_user}'
+		if is_debug_enabled():
+			if api_user:
+				success_msg += f', api_user={api_user}'
+			if access_token:
+				success_msg += ', bearer=yes'
 		print(success_msg)
 		await context.close()
-		return BrowserLoginResult(cookies=all_cookies, api_user=api_user)
+		return BrowserLoginResult(cookies=all_cookies, api_user=api_user, access_token=access_token)
 
 	except Exception as e:
 		print(f'[FAILED] {account_name}: Error during login: {e}')
@@ -293,10 +298,16 @@ def execute_check_in(client, account_name: str, provider_config, headers: dict):
 		try:
 			result = response.json()
 			if result.get('ret') == 1 or result.get('code') == 0 or result.get('success'):
-				print(f'[SUCCESS] {account_name}: Check-in successful!')
+				data = result.get('data')
+				quota_awarded = data.get('quota_awarded') if isinstance(data, dict) else None
+				if isinstance(quota_awarded, (int, float)) and quota_awarded > 0:
+					awarded_usd = round(quota_awarded / 500000, 2)
+					print(f'[SUCCESS] {account_name}: Check-in successful! Awarded +${awarded_usd:.2f}')
+				else:
+					print(f'[SUCCESS] {account_name}: Check-in successful!')
 				return True
 			else:
-				error_msg = result.get('msg', result.get('message', 'Unknown error'))
+				error_msg = str(result.get('msg') or result.get('message') or 'Unknown error')
 				already_checked_keywords = ['已经签到', '已签到', '重复签到', 'already checked', 'already signed']
 				if any(keyword in error_msg.lower() for keyword in already_checked_keywords):
 					print(f'[SUCCESS] {account_name}: Already checked in today')
@@ -311,7 +322,16 @@ def execute_check_in(client, account_name: str, provider_config, headers: dict):
 				print(f'[FAILED] {account_name}: Check-in failed - Invalid response format')
 				return False
 	else:
-		print(f'[FAILED] {account_name}: Check-in failed - HTTP {response.status_code}')
+		detail = ''
+		try:
+			err_payload = response.json()
+			if isinstance(err_payload, dict):
+				err_msg = err_payload.get('msg') or err_payload.get('message')
+				if err_msg:
+					detail = f' ({err_msg})'
+		except Exception:  # nosec B110
+			pass
+		print(f'[FAILED] {account_name}: Check-in failed - HTTP {response.status_code}{detail}')
 		return False
 
 
@@ -365,6 +385,7 @@ async def check_in_account(account: AccountConfig, account_index: int, app_confi
 	# 邮箱密码优先
 	all_cookies = None
 	resolved_api_user: str | None = None
+	resolved_access_token: str | None = None
 	auth_method = None
 	if account.has_login_credentials():
 		print(f'[INFO] {account_name}: Attempting email/password login (priority)...')
@@ -379,10 +400,16 @@ async def check_in_account(account: AccountConfig, account_index: int, app_confi
 		if login_result:
 			all_cookies = login_result.cookies
 			resolved_api_user = login_result.api_user
-			auth_method = 'email/password'
+			resolved_access_token = login_result.access_token
+			auth_method = 'email/password (bearer)' if resolved_access_token else 'email/password'
 		else:
 			print(f'[FAILED] {account_name}: Email/password login failed, will not use stale session cookies')
 			return False, None, None
+	elif account.has_access_token():
+		user_cookies = parse_cookies(account.cookies)
+		all_cookies = await prepare_cookies(account_name, provider_config, user_cookies)
+		resolved_access_token = account.access_token
+		auth_method = 'access_token'
 	else:
 		user_cookies = parse_cookies(account.cookies)
 		if not user_cookies:
@@ -391,7 +418,7 @@ async def check_in_account(account: AccountConfig, account_index: int, app_confi
 		all_cookies = await prepare_cookies(account_name, provider_config, user_cookies)
 		auth_method = 'session cookies'
 
-	if not all_cookies:
+	if all_cookies is None or (not all_cookies and not resolved_access_token):
 		return False, None, None
 
 	print(f'[AUTH] {account_name}: Using auth method -> {auth_method}')
@@ -402,8 +429,16 @@ async def check_in_account(account: AccountConfig, account_index: int, app_confi
 		account_name,
 		provider_config,
 		api_user_override=resolved_api_user,
+		access_token=resolved_access_token,
 		use_proxy=provider_config.use_proxy,
 	)
+
+
+def _format_bearer_header(access_token: str) -> str:
+	token = access_token.strip()
+	if token.lower().startswith('bearer '):
+		token = token[7:].strip()
+	return f'Bearer {token}'
 
 
 def run_check_in_requests(
@@ -413,6 +448,7 @@ def run_check_in_requests(
 	provider_config,
 	*,
 	api_user_override: str | None = None,
+	access_token: str | None = None,
 	use_proxy: bool = False,
 ) -> tuple[bool, dict | None, dict | None]:
 	"""执行 HTTP 签到请求（同步，避免在 async 上下文中使用阻塞 httpx）。"""
@@ -436,13 +472,16 @@ def run_check_in_requests(
 				'Accept': 'application/json, text/plain, */*',
 				'Accept-Language': 'zh-CN,zh;q=0.9,en;q=0.8',
 				'Accept-Encoding': 'gzip, deflate, br, zstd',
-				'Referer': provider_config.domain,
+				'Referer': f'{provider_config.domain}{provider_config.console_path}',
 				'Origin': provider_config.domain,
 				'Connection': 'keep-alive',
 				'Sec-Fetch-Dest': 'empty',
 				'Sec-Fetch-Mode': 'cors',
 				'Sec-Fetch-Site': 'same-origin',
 			}
+
+			if access_token and access_token.strip():
+				headers['Authorization'] = _format_bearer_header(access_token)
 
 			api_user = api_user_override or account.api_user
 			if api_user:

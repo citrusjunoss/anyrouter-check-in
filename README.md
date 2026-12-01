@@ -80,9 +80,10 @@
 
 **字段说明**：
 
-- `email` + `password`：推荐的浏览器登录方式，登录成功后会自动获取 cookies 与用户标识
+- `email` + `password`：推荐的浏览器登录方式，登录成功后会自动获取 cookies、Bearer access token 与用户标识
+- `access_token`：可选的 Bearer 访问令牌认证方式（如 NewAPI `/profile` 页面生成的系统访问令牌，需配合 `api_user` 时一并填写）
 - `cookies`：兼容旧版的 session cookies 登录方式
-- `api_user`：session cookies 登录时用于请求头的 new-api-user 参数；邮箱密码登录可省略
+- `api_user`：session cookies 或系统访问令牌登录时用于请求头的 `new-api-user` 参数；邮箱密码登录可省略
 - `provider` (可选)：指定使用的服务商，默认为 `anyrouter`
 - `name` (可选)：自定义账号显示名称，用于通知和日志中标识账号
 
@@ -231,8 +232,9 @@
 **字段说明**：
 
 - `domain` (必需)：服务商的域名
-- `login_path` (可选)：登录页面路径，默认为 `/login`（仅在 `bypass_method` 为 `"waf_cookies"` 时使用）
-- `sign_in_path` (可选)：签到 API 路径，默认为 `/api/user/sign_in`
+- `login_path` (可选)：登录页面路径，默认为 `/login`（内置 `anyrouter` 为 `/sign-in`）
+- `console_path` (可选)：登录后验证会话的页面路径，默认为 `/console`（内置 `anyrouter` 为 `/profile`）
+- `sign_in_path` (可选)：签到 API 路径，默认为 `/api/user/sign_in`（内置 `anyrouter` 为 `/api/user/checkin`）
 - `user_info_path` (可选)：用户信息 API 路径，默认为 `/api/user/self`
 - `api_user_key` (可选)：API 用户标识请求头名称，默认为 `new-api-user`
 - `bypass_method` (可选)：WAF 绕过方法
@@ -258,8 +260,10 @@
 **内置配置说明**：
 
 - `anyrouter`：
+  - `login_path: "/sign-in"`
+  - `console_path: "/profile"`
   - `bypass_method: "waf_cookies"`（需要先获取 WAF cookies，然后执行签到）
-  - `sign_in_path: "/api/user/sign_in"`
+  - `sign_in_path: "/api/user/checkin"`
 - `agentrouter`：
   - `bypass_method: "waf_cookies"`（需要获取 `acw_tc`）
   - `sign_in_path: null`（查询用户信息时自动签到）
