@@ -9,6 +9,16 @@
 
 多平台多账号自动签到，理论上支持所有 NewAPI、OneAPI 平台，目前内置支持 Any Router 与 Agent Router，其它可根据文档进行摸索配置。
 
+## 支持平台与邀请注册
+
+维护开源不易，如果本项目对你有帮助，欢迎点个 Star ⭐，并通过下方邀请链接注册体验：
+
+| 平台 | 注册福利 | 每日签到 | 支持模型 | 邀请链接 |
+| --- | --- | --- | --- | --- |
+| **AnyRouter** | 注册送 $100 | 每日 $25 | GPT 系列、Claude 系列 | [点击注册](https://anyrouter.top/register?aff=YOUR_AFF_CODE) |
+| **AgentRouter** | 注册送 $100 | 每日 $25 | GPT 系列 | [点击注册](https://agentrouter.org/register?aff=YOUR_AFF_CODE) |
+
+> 以上两家平台均已内置默认配置，注册后即可直接配合本脚本自动签到；更多兼容 NewAPI / OneAPI 的站点可通过 `PROVIDERS` 自行扩展。
 
 ## 功能特性
 
