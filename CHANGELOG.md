@@ -4,6 +4,14 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [1.2.1](https://github.com/citrusjunoss/anyrouter-check-in/compare/v1.2.0...v1.2.1) (2026-12-01)
+
+
+### 文档更新
+
+* add supported platforms and referral links table to README ([c64853c](https://github.com/citrusjunoss/anyrouter-check-in/commit/c64853c2edf610aacdca9075ceae331f23f30b8d))
+* readme.md 增加公益站推荐 ([9aca13e](https://github.com/citrusjunoss/anyrouter-check-in/commit/9aca13ef5f040024a8f03c07f5a5bad5a3b24499))
+
 ## [1.2.0] - 2026-12-01 - AnyRouter / NewAPI v1 改版适配
 
 ### Added
