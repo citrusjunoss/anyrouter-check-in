@@ -1,0 +1,25 @@
+{
+  "$schema": "https://raw.githubusercontent.com/googleapis/release-please/main/schemas/config.json",
+  "bootstrap-sha": "715c38be72053cd70b02f10f0a5a2814d1fa96da",
+  "changelog-path": "CHANGELOG.md",
+  "packages": {
+    ".": {
+      "release-type": "python",
+      "package-name": "anyrouter-check-in",
+      "include-component-in-tag": false,
+      "include-v-in-tag": true,
+      "changelog-sections": [
+        { "type": "feat", "section": "新特性" },
+        { "type": "fix", "section": "问题修复" },
+        { "type": "perf", "section": "性能优化" },
+        { "type": "refactor", "section": "代码重构" },
+        { "type": "docs", "section": "文档更新" },
+        { "type": "chore", "section": "杂项", "hidden": true },
+        { "type": "ci", "section": "CI/CD", "hidden": true },
+        { "type": "style", "section": "代码风格", "hidden": true },
+        { "type": "test", "section": "测试", "hidden": true },
+        { "type": "build", "section": "构建", "hidden": true }
+      ]
+    }
+  }
+}

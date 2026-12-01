@@ -23,7 +23,9 @@
 - ✅ 签到前后余额对比与收益统计，按需推送多种机器人通知
 - ✅ 绕过 WAF 限制，支持按 Provider 配置代理与 `DEBUG_MODE` 截图排障
 
-> 查看完整版本更新记录：[CHANGELOG.md](CHANGELOG.md)
+<!-- LATEST_CHANGELOG_START -->
+> 最近更新（v1.2.0 · 2026-12-01）：**AnyRouter / NewAPI v1 改版适配** — 查看完整记录 [CHANGELOG.md](CHANGELOG.md)
+<!-- LATEST_CHANGELOG_END -->
 
 ## 使用方法
 

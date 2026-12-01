@@ -4,7 +4,7 @@
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
-## [Unreleased]
+## [1.2.0] - 2026-12-01 - AnyRouter / NewAPI v1 改版适配
 
 ### Added
 
